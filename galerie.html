@@ -105,7 +105,7 @@
         const userName = sessionStorage.getItem('user_name');
         const SUPABASE_URL = 'https://apksnqurndxqebndqwlk.supabase.co';
         const SUPABASE_ANON_KEY = 'sb_publishable_UtZOaY6rRyAzq4NseY5XkA_mEcR7WF3';
-        const supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
         const logoutBtn = document.getElementById('logoutBtn');
         const feedSection = document.getElementById('feedSection');
