@@ -74,7 +74,13 @@
 
         const SUPABASE_URL = 'https://apksnqurndxqebndqwlk.supabase.co';
         const SUPABASE_ANON_KEY = 'sb_publishable_UtZOaY6rRyAzq4NseY5XkA_mEcR7WF3';
-        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        let _supabaseClient = null;
+        try {
+            _supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        } catch (e) {
+            console.error('Supabase init error:', e);
+        }
 
         const ADMIN_NAME = 'Eudoxe Freeman';
         const CORRECT_PASSWORD = 'CVA1 2026';
@@ -105,48 +111,36 @@
             }
 
             if (password !== CORRECT_PASSWORD) {
-                showError('Mot de passe de classe incorrect');
+                showError('Mot de passe de classe incorrect.');
                 return;
             }
 
-            try {
-                const { data: existingProfile, error: searchError } = await supabase
-                    .from('profiles')
-                    .select('full_name, role')
-                    .eq('full_name', fullName)
-                    .maybeSingle();
+            // Determine role locally so login works even if Supabase is unreachable
+            const localRole = fullName === ADMIN_NAME ? 'admin' : 'student';
 
-                if (searchError) {
-                    throw new Error(`Erreur réseau : ${searchError.message}`);
-                }
-
-                let profile = existingProfile;
-                if (!profile) {
-                    const role = fullName === ADMIN_NAME ? 'admin' : 'student';
-                    const { data: newProfile, error: insertError } = await supabase
+            // Best-effort: try to find or create the profile in Supabase
+            if (_supabaseClient) {
+                try {
+                    const { data: existingProfile } = await _supabaseClient
                         .from('profiles')
-                        .insert({ full_name: fullName, role })
                         .select('full_name, role')
-                        .single();
+                        .eq('full_name', fullName)
+                        .maybeSingle();
 
-                    if (insertError) {
-                        throw new Error(`Erreur d'insertion : ${insertError.message}`);
+                    if (!existingProfile) {
+                        await _supabaseClient
+                            .from('profiles')
+                            .insert({ full_name: fullName, role: localRole });
                     }
-                    profile = newProfile;
+                } catch (e) {
+                    console.warn('Supabase profile sync error (non-fatal):', e);
                 }
-
-                sessionStorage.setItem('user_name', profile.full_name);
-                sessionStorage.setItem('user_role', profile.role);
-
-                if (profile.role === 'admin') {
-                    window.location.href = 'admin.html';
-                } else {
-                    window.location.href = 'profil.html';
-                }
-            } catch (error) {
-                console.error(error);
-                showError(error?.message || 'Erreur de connexion.');
             }
+
+            sessionStorage.setItem('user_name', fullName);
+            sessionStorage.setItem('user_role', localRole);
+
+            window.location.href = localRole === 'admin' ? 'admin.html' : 'profil.html';
         }
 
         loginForm.addEventListener('submit', handleLogin);

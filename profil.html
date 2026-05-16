@@ -440,17 +440,16 @@
         });
 
         document.addEventListener('DOMContentLoaded', async () => {
+            userNameEl.textContent = userName;
+            userNameTag.textContent = userName;
+            if (userRole === 'admin') {
+                adminLink.classList.remove('hidden');
+            }
             try {
-                userNameEl.textContent = userName;
-                userNameTag.textContent = userName;
-                if (userRole === 'admin') {
-                    adminLink.classList.remove('hidden');
-                }
                 await loadProfile();
             } catch (error) {
-                console.error(error);
-                sessionStorage.clear();
-                window.location.href = 'index.html';
+                console.error('Erreur chargement profil:', error);
+                setStatus('Impossible de charger les données du profil depuis le serveur. Vérifiez votre connexion ou réessayez.', false);
             }
         });
     </script>
