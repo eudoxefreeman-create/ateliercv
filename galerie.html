@@ -1,0 +1,344 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Galerie - AtelierCV</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background-color: #F6F1EB;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        h1, h2, h3, h4, h5 {
+            font-family: Georgia, serif;
+        }
+        .card-shadow {
+            box-shadow: 0 25px 60px rgba(31, 41, 55, 0.08);
+        }
+    </style>
+</head>
+<body class="min-h-screen text-slate-900">
+    <header class="sticky top-0 z-50 border-b border-slate-200 bg-white/80 backdrop-blur-md shadow-sm">
+        <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
+            <div class="flex items-center gap-4">
+                <span class="text-xl font-semibold text-slate-900 tracking-[0.24em]">AtelierCV</span>
+            </div>
+            <nav class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-700">
+                <a href="galerie.html" class="text-slate-900">Galerie</a>
+                <a href="messagerie.html" class="hover:text-slate-900">Messagerie</a>
+                <a href="profil.html" class="hover:text-slate-900">Mon Profil</a>
+            </nav>
+            <button id="logoutBtn" class="rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-900 shadow-sm transition hover:bg-slate-50">Déconnexion</button>
+        </div>
+    </header>
+
+    <main class="mx-auto flex min-h-screen w-full max-w-3xl flex-col px-4 py-6">
+        <section class="mb-6 rounded-3xl bg-white p-5 shadow-sm card-shadow">
+            <div class="flex items-center gap-4">
+                <div class="flex h-12 w-12 items-center justify-center rounded-full bg-slate-900 text-lg font-bold text-white">A</div>
+                <div class="flex-1">
+                    <h1 class="text-xl font-semibold text-slate-900">Partage ta réalisation</h1>
+                    <p class="text-sm text-slate-500">Publie une création et inspire la classe.</p>
+                </div>
+            </div>
+            <button id="openPostModal" class="mt-5 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4 text-left text-slate-500 transition hover:border-slate-300 hover:bg-slate-100">📤 Partager une réalisation avec la classe...</button>
+        </section>
+
+        <div id="pageStatus" class="mb-6 hidden rounded-3xl border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-700"></div>
+
+        <section id="feedSection" class="space-y-6 pb-10"></section>
+    </main>
+
+    <div id="postModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm">
+        <div class="w-full max-w-2xl rounded-3xl bg-white p-6 shadow-2xl">
+            <div class="mb-5 flex items-start justify-between gap-4">
+                <div>
+                    <h2 class="text-2xl font-semibold text-slate-900">Nouvelle réalisation</h2>
+                    <p class="mt-1 text-sm text-slate-500">Ajoute un visuel, un titre et un lien de portfolio.</p>
+                </div>
+                <button id="closeModal" class="rounded-2xl bg-slate-100 px-3 py-2 text-slate-700 transition hover:bg-slate-200">✕</button>
+            </div>
+            <div class="space-y-5">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700">Titre du projet</label>
+                    <input id="postTitle" type="text" class="mt-2 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-slate-900 outline-none transition focus:border-slate-400 focus:ring-2 focus:ring-slate-100" placeholder="Exemple : Identité visuelle pour marque" />
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700">Description</label>
+                    <textarea id="postDescription" rows="4" class="mt-2 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-slate-900 outline-none transition focus:border-slate-400 focus:ring-2 focus:ring-slate-100" placeholder="Décris le projet et sa valeur créative..."></textarea>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700">Image de la réalisation</label>
+                    <div class="mt-2 rounded-3xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center transition hover:border-slate-400 hover:bg-slate-100 cursor-pointer">
+                        <input id="projectImage" type="file" accept="image/*" class="hidden" />
+                        <label for="projectImage" class="cursor-pointer">
+                            <div class="text-4xl mb-3">📸</div>
+                            <p class="text-sm font-semibold text-slate-700">Choisir une image</p>
+                            <p class="text-xs text-slate-500 mt-1">Depuis votre téléphone ou votre ordinateur</p>
+                        </label>
+                    </div>
+                    <div id="imagePreview" class="mt-4 hidden overflow-hidden rounded-3xl border border-slate-200 bg-slate-100">
+                        <img id="imagePreviewImg" class="h-72 w-full object-cover" alt="Aperçu de l'image" />
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700">Lien du projet / Portfolio</label>
+                    <input id="postExternalLink" type="url" class="mt-2 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-slate-900 outline-none transition focus:border-slate-400 focus:ring-2 focus:ring-slate-100" placeholder="https://portfolio.exemple" />
+                </div>
+                <div class="flex flex-col gap-3 sm:flex-row sm:justify-end">
+                    <button id="cancelPost" class="rounded-2xl border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-100">Annuler</button>
+                    <button id="submitPost" class="rounded-2xl bg-slate-900 px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-800">Publier</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="mx-auto w-full max-w-3xl px-4 pb-10 pt-6 text-center text-sm text-slate-500">Site créé par Eudoxe Freeman</footer>
+
+    <script>
+        if (!sessionStorage.getItem('user_name')) {
+            window.location.href = 'index.html';
+        }
+
+        const userName = sessionStorage.getItem('user_name');
+        const SUPABASE_URL = 'https://apksnqurndxqebndqwlk.supabase.co';
+        const SUPABASE_ANON_KEY = 'sb_publishable_UtZOaY6rRyAzq4NseY5XkA_mEcR7WF3';
+        const supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        const logoutBtn = document.getElementById('logoutBtn');
+        const feedSection = document.getElementById('feedSection');
+        const pageStatus = document.getElementById('pageStatus');
+        const postModal = document.getElementById('postModal');
+        const openPostModal = document.getElementById('openPostModal');
+        const closeModal = document.getElementById('closeModal');
+        const cancelPost = document.getElementById('cancelPost');
+        const submitPost = document.getElementById('submitPost');
+        const postTitle = document.getElementById('postTitle');
+        const postDescription = document.getElementById('postDescription');
+        const projectImage = document.getElementById('projectImage');
+        const imagePreview = document.getElementById('imagePreview');
+        const imagePreviewImg = document.getElementById('imagePreviewImg');
+        const postExternalLink = document.getElementById('postExternalLink');
+
+        let currentProfile = null;
+        let compressedImageBlob = null;
+        let originalFileName = null;
+
+        function showStatus(message, isError = false) {
+            pageStatus.textContent = message;
+            pageStatus.className = isError
+                ? 'mb-6 rounded-3xl border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-700'
+                : 'mb-6 rounded-3xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-sm text-emerald-700';
+            pageStatus.classList.remove('hidden');
+            setTimeout(() => pageStatus.classList.add('hidden'), 6000);
+        }
+
+        function sanitizeFileName(value) {
+            return value.replace(/[^a-zA-Z0-9._-]/g, '_');
+        }
+
+        async function fetchCurrentProfile() {
+            const { data, error } = await supabase
+                .from('profiles')
+                .select('id, full_name, role')
+                .eq('full_name', userName)
+                .maybeSingle();
+            if (error) {
+                throw error;
+            }
+            if (!data) {
+                throw new Error('Profil introuvable.');
+            }
+            return data;
+        }
+
+        async function loadFeed() {
+            try {
+                const { data, error } = await supabase.from('posts').select('*').order('created_at', { ascending: false });
+                if (error) {
+                    throw error;
+                }
+                feedSection.innerHTML = '';
+                if (!data || data.length === 0) {
+                    feedSection.innerHTML = '<div class="rounded-3xl bg-white p-8 text-center text-slate-500 shadow-sm card-shadow">Aucune création n’a encore été publiée.</div>';
+                    return;
+                }
+                data.forEach(post => {
+                    const card = document.createElement('article');
+                    card.className = 'overflow-hidden rounded-3xl bg-white shadow-sm card-shadow transition duration-300 hover:-translate-y-0.5';
+                    card.innerHTML = `
+                        <div class="px-5 py-5">
+                            <div class="flex items-center justify-between gap-3">
+                                <div class="flex items-center gap-3">
+                                    <div class="flex h-12 w-12 items-center justify-center rounded-full bg-slate-900 text-sm font-semibold text-white">${post.author_name.split(' ').map(part => part[0] || '').slice(0, 2).join('').toUpperCase()}</div>
+                                    <div>
+                                        <p class="text-sm font-semibold text-slate-900">${post.author_name}</p>
+                                        <p class="text-xs text-slate-500">${new Date(post.created_at).toLocaleDateString('fr-FR')}</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <p class="mt-4 text-slate-700 leading-7">${post.description}</p>
+                        </div>
+                        <div class="overflow-hidden">
+                            <img src="${post.image_url}" alt="${post.title}" class="w-full object-cover" />
+                        </div>
+                        <div class="border-t border-slate-100 px-5 py-4">
+                            <div class="flex flex-wrap items-center justify-between gap-3">
+                                <button type="button" class="like-button inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-100" data-id="${post.id}">
+                                    <span>${post.likes_count || 0}</span>
+                                    J’aime
+                                </button>
+                                ${post.project_link ? `<a href="${post.project_link}" target="_blank" rel="noopener" class="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-900 transition hover:bg-slate-50">Voir le projet</a>` : ''}
+                            </div>
+                        </div>
+                    `;
+                    feedSection.appendChild(card);
+                    const likeButton = card.querySelector('.like-button');
+                    likeButton.addEventListener('click', async () => {
+                        try {
+                            const newCount = (post.likes_count || 0) + 1;
+                            const { error } = await supabase.from('posts').update({ likes_count: newCount }).eq('id', post.id);
+                            if (error) {
+                                throw error;
+                            }
+                            post.likes_count = newCount;
+                            likeButton.querySelector('span').textContent = newCount;
+                        } catch (error) {
+                            console.error(error);
+                            showStatus('Impossible d’enregistrer le like.', true);
+                        }
+                    });
+                });
+            } catch (error) {
+                console.error(error);
+                feedSection.innerHTML = '<div class="rounded-3xl bg-white p-8 text-center text-red-600 shadow-sm card-shadow">Impossible de charger les publications.</div>';
+            }
+        }
+
+        async function compressImage(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    const image = new Image();
+                    image.onload = () => {
+                        const maxWidth = 800;
+                        const scale = Math.min(1, maxWidth / image.width);
+                        const canvas = document.createElement('canvas');
+                        canvas.width = image.width * scale;
+                        canvas.height = image.height * scale;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+                        canvas.toBlob((blob) => {
+                            if (!blob) {
+                                reject(new Error('Compression impossible'));
+                                return;
+                            }
+                            resolve({ blob, dataUrl: canvas.toDataURL('image/jpeg', 0.75) });
+                        }, 'image/jpeg', 0.75);
+                    };
+                    image.onerror = reject;
+                    image.src = reader.result;
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        projectImage.addEventListener('change', async () => {
+            const file = projectImage.files[0];
+            if (!file) {
+                compressedImageBlob = null;
+                originalFileName = null;
+                imagePreviewImg.src = '';
+                imagePreview.classList.add('hidden');
+                return;
+            }
+            try {
+                originalFileName = file.name;
+                const { blob, dataUrl } = await compressImage(file);
+                compressedImageBlob = blob;
+                imagePreviewImg.src = dataUrl;
+                imagePreview.classList.remove('hidden');
+            } catch (error) {
+                console.error(error);
+                showStatus('Impossible de traiter l’image.', true);
+            }
+        });
+
+        async function uploadProjectImage(file) {
+            const imagePath = `${currentProfile.id}/posts/${Date.now()}-${sanitizeFileName(originalFileName || 'image.jpg')}`;
+            const { error } = await supabase.storage.from('project-images').upload(imagePath, file, { cacheControl: '3600', upsert: false });
+            if (error) {
+                throw error;
+            }
+            const { data: publicData, error: publicError } = await supabase.storage.from('project-images').getPublicUrl(imagePath);
+            if (publicError || !publicData?.publicUrl) {
+                throw publicError || new Error('Impossible de récupérer l’URL publique.');
+            }
+            return { imageUrl: publicData.publicUrl, imagePath };
+        }
+
+        async function createPost() {
+            const title = postTitle.value.trim();
+            const description = postDescription.value.trim();
+            const projectLink = postExternalLink.value.trim();
+            const file = projectImage.files[0];
+            if (!title || !description || !file) {
+                showStatus('Remplissez tous les champs et importez une image.', true);
+                return;
+            }
+            if (!compressedImageBlob) {
+                showStatus('L’image doit être traitée avant publication.', true);
+                return;
+            }
+            submitPost.disabled = true;
+            try {
+                const { imageUrl, imagePath } = await uploadProjectImage(compressedImageBlob);
+                const { error } = await supabase.from('posts').insert([{ user_id: currentProfile.id, author_name: currentProfile.full_name, title, description, image_url: imageUrl, image_path: imagePath, project_link: projectLink, likes_count: 0 }]);
+                if (error) {
+                    throw error;
+                }
+                postTitle.value = '';
+                postDescription.value = '';
+                postExternalLink.value = '';
+                projectImage.value = '';
+                compressedImageBlob = null;
+                originalFileName = null;
+                imagePreviewImg.src = '';
+                imagePreview.classList.add('hidden');
+                postModal.classList.add('hidden');
+                await loadFeed();
+                showStatus('Publication créée.');
+            } catch (error) {
+                console.error(error);
+                showStatus('Échec de la publication.', true);
+            } finally {
+                submitPost.disabled = false;
+            }
+        }
+
+        logoutBtn.addEventListener('click', () => {
+            sessionStorage.clear();
+            window.location.href = 'index.html';
+        });
+
+        openPostModal.addEventListener('click', () => postModal.classList.remove('hidden'));
+        closeModal.addEventListener('click', () => postModal.classList.add('hidden'));
+        cancelPost.addEventListener('click', () => postModal.classList.add('hidden'));
+        submitPost.addEventListener('click', createPost);
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            try {
+                currentProfile = await fetchCurrentProfile();
+                await loadFeed();
+            } catch (error) {
+                console.error(error);
+                sessionStorage.clear();
+                window.location.href = 'index.html';
+            }
+        });
+    </script>
+</body>
+</html>

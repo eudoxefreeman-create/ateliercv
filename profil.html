@@ -1,0 +1,458 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profil - AtelierCV</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background-color: #F6F1EB;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        h1, h2, h3 {
+            font-family: 'Georgia', serif;
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+    <header class="bg-white shadow-sm sticky top-0 z-50">
+        <div class="container mx-auto px-4 py-4 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+            <div>
+                <span class="text-sm uppercase tracking-[0.24em] text-gray-500">Espace profil</span>
+                <h1 class="mt-3 text-4xl font-bold text-gray-900">Bonjour <span id="userName" class="text-gray-700"></span></h1>
+                <p class="text-gray-600 mt-2">Personnalise ta page, ton portfolio et tes publications.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-3">
+                <a href="galerie.html" class="rounded-3xl border border-gray-300 bg-gray-50 px-5 py-3 text-gray-800 hover:bg-gray-100 transition">Galerie</a>
+                <a href="messagerie.html" class="rounded-3xl border border-gray-300 bg-gray-50 px-5 py-3 text-gray-800 hover:bg-gray-100 transition">Messagerie</a>
+                <a id="adminLink" href="admin.html" class="hidden rounded-3xl border border-gray-300 bg-gray-50 px-5 py-3 text-gray-800 hover:bg-gray-100 transition">Admin</a>
+                <button id="logoutBtn" class="rounded-3xl bg-red-600 px-5 py-3 text-white hover:bg-red-700 transition">Déconnexion</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 py-8 space-y-8">
+        <div class="grid gap-8 lg:grid-cols-[1.6fr_1fr]">
+            <section class="bg-white rounded-3xl shadow-lg p-8">
+                <div class="flex items-center justify-between gap-4 mb-8">
+                    <div>
+                        <h2 class="text-3xl font-bold text-gray-900">Mon profil</h2>
+                        <p class="text-gray-600 mt-2">Bio, portfolio et ressources pour la classe.</p>
+                    </div>
+                    <div class="rounded-3xl bg-gray-100 px-5 py-3 text-gray-700 shadow-sm">
+                        <p class="text-sm">Connecté</p>
+                        <p id="userNameTag" class="mt-2 text-lg font-semibold"></p>
+                    </div>
+                </div>
+
+                <div class="space-y-6">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Photo de profil</label>
+                        <div class="flex gap-4 items-end">
+                            <div class="flex-1">
+                                <input id="profilePhoto" type="file" accept="image/*" class="hidden" />
+                                <label for="profilePhoto" class="cursor-pointer inline-flex items-center gap-2 rounded-3xl bg-gray-900 text-white px-5 py-3 text-sm font-semibold hover:bg-gray-800 transition">
+                                    📸 Importer une photo
+                                </label>
+                            </div>
+                            <div id="photoPreview" class="hidden flex-shrink-0">
+                                <img id="photoPreviewImg" class="h-20 w-20 rounded-full object-cover border-2 border-gray-300" alt="Aperçu photo" />
+                            </div>
+                        </div>
+                        <div id="photoPreviewLarge" class="mt-4 hidden rounded-3xl overflow-hidden border-2 border-gray-300 bg-gray-100 w-full max-w-xs">
+                            <img id="photoPreviewLargeImg" class="w-full h-64 object-cover" alt="Aperçu photo" />
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Bio</label>
+                        <textarea id="profileBio" rows="5" class="w-full rounded-3xl border border-gray-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-gray-300 transition" placeholder="Présente-toi en quelques mots..."></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Lien portfolio</label>
+                        <input id="profileLink" type="url" class="w-full rounded-3xl border border-gray-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-gray-300 transition" placeholder="https://..." />
+                    </div>
+                    <button id="saveProfileBtn" class="w-full rounded-3xl bg-gray-900 px-6 py-3 text-white font-semibold hover:bg-gray-800 transition">Enregistrer mon profil</button>
+                    <div id="profileStatus" class="hidden rounded-3xl px-4 py-3 text-sm"></div>
+                </div>
+            </section>
+
+            <aside class="space-y-6">
+                <div class="bg-white rounded-3xl shadow-lg p-8">
+                    <h3 class="text-xl font-bold text-gray-900 mb-4">Statistiques</h3>
+                    <div class="space-y-4 text-gray-700">
+                        <div class="flex justify-between border-b border-gray-200 pb-3">
+                            <span>Projets publiés</span>
+                            <span id="myProjectCount" class="font-semibold">0</span>
+                        </div>
+                        <div class="flex justify-between border-b border-gray-200 pb-3">
+                            <span>Dernière publication</span>
+                            <span id="lastPostDate" class="font-semibold">-</span>
+                        </div>
+                        <div class="flex justify-between border-b border-gray-200 pb-3">
+                            <span>Portfolio</span>
+                            <a id="viewPortfolio" href="#" target="_blank" class="text-blue-600 hover:text-blue-800">Ouvrir</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-white rounded-3xl shadow-lg p-8">
+                    <h3 class="text-xl font-bold text-gray-900 mb-4">Actions rapides</h3>
+                    <div class="space-y-3">
+                        <button id="openPostModal" class="w-full rounded-3xl bg-gray-900 px-5 py-3 text-white font-semibold hover:bg-gray-800 transition">Publier une réalisation</button>
+                        <a href="galerie.html" class="block rounded-3xl border border-gray-200 bg-gray-50 px-5 py-3 text-center text-gray-700 hover:bg-gray-100 transition">Voir le flux</a>
+                    </div>
+                </div>
+            </aside>
+        </div>
+
+        <section class="bg-white rounded-3xl shadow-lg p-8">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+                <div>
+                    <h2 class="text-2xl font-bold text-gray-900">Mes réalisations</h2>
+                    <p class="text-gray-600 mt-2">Toutes les créations que tu as publiées dans la galerie.</p>
+                </div>
+                <span id="publishedCountBadge" class="inline-flex rounded-full bg-gray-100 px-4 py-2 text-sm text-gray-700">0 réalisations</span>
+            </div>
+            <div id="myProjectsList" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+        </section>
+    </main>
+
+    <div id="postModal" class="fixed inset-0 hidden items-center justify-center bg-black bg-opacity-50 p-4 z-50">
+        <div class="w-full max-w-2xl rounded-3xl bg-white shadow-2xl overflow-hidden">
+            <div class="flex items-center justify-between bg-gray-100 px-6 py-5">
+                <div>
+                    <h3 class="text-2xl font-bold text-gray-900">Nouvelle réalisation</h3>
+                    <p class="text-gray-600 text-sm">Publie ta création dans le flux de la classe.</p>
+                </div>
+                <button id="closePostModal" class="text-gray-500 hover:text-gray-900 text-3xl leading-none">&times;</button>
+            </div>
+            <div class="p-6 space-y-5">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Titre du projet</label>
+                    <input id="postTitle" type="text" class="w-full rounded-2xl border border-gray-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-gray-300" placeholder="Ex: Identité visuelle" />
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Description</label>
+                    <textarea id="postDescription" rows="4" class="w-full rounded-2xl border border-gray-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-gray-300" placeholder="Décris le projet..."></textarea>
+                </div>
+                <div>
+                    <input id="projectImage" type="file" accept="image/*" class="hidden" />
+                    <label for="projectImage" class="cursor-pointer rounded-3xl border-2 border-dashed border-gray-300 bg-[#F6F1EB] px-6 py-8 text-center text-gray-600 hover:border-gray-400 transition">
+                        <div class="text-4xl">📷</div>
+                        <p class="mt-3 font-semibold">Importer une image</p>
+                        <p class="text-sm text-gray-500 mt-2">Appareil photo ou galerie</p>
+                    </label>
+                    <div id="imagePreview" class="mt-4 hidden rounded-3xl overflow-hidden border border-gray-200 bg-white">
+                        <img id="imagePreviewImg" class="w-full h-64 object-cover" alt="Aperçu de l'image" />
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Lien du projet / Portfolio</label>
+                    <input id="postExternalLink" type="url" class="w-full rounded-2xl border border-gray-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-gray-300" placeholder="https://..." />
+                </div>
+                <div class="flex flex-wrap justify-end gap-3">
+                    <button id="cancelPost" class="px-5 py-3 rounded-2xl border border-gray-300 text-gray-700 hover:bg-gray-100 transition">Annuler</button>
+                    <button id="submitPost" class="px-5 py-3 rounded-2xl bg-gray-900 text-white font-semibold hover:bg-gray-800 transition">Publier</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="bg-white border-t border-gray-200 py-6">
+        <div class="container mx-auto px-4 text-center text-gray-600 text-xs">Site créé par Eudoxe Freeman</div>
+    </footer>
+
+    <script>
+        if (!sessionStorage.getItem('user_name')) {
+            window.location.href = 'index.html';
+        }
+
+        const userName = sessionStorage.getItem('user_name');
+        const userRole = sessionStorage.getItem('user_role');
+
+        const SUPABASE_URL = 'https://apksnqurndxqebndqwlk.supabase.co';
+        const SUPABASE_ANON_KEY = 'sb_publishable_UtZOaY6rRyAzq4NseY5XkA_mEcR7WF3';
+        const supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        const logoutBtn = document.getElementById('logoutBtn');
+        const userNameEl = document.getElementById('userName');
+        const userNameTag = document.getElementById('userNameTag');
+        const saveProfileBtn = document.getElementById('saveProfileBtn');
+        const profileBio = document.getElementById('profileBio');
+        const profileLinkInput = document.getElementById('profileLink');
+        const profilePhoto = document.getElementById('profilePhoto');
+        const photoPreview = document.getElementById('photoPreview');
+        const photoPreviewImg = document.getElementById('photoPreviewImg');
+        const photoPreviewLarge = document.getElementById('photoPreviewLarge');
+        const photoPreviewLargeImg = document.getElementById('photoPreviewLargeImg');
+        const profileStatus = document.getElementById('profileStatus');
+        const viewPortfolio = document.getElementById('viewPortfolio');
+        const adminLink = document.getElementById('adminLink');
+        const openPostModal = document.getElementById('openPostModal');
+        const postModal = document.getElementById('postModal');
+        const closePostModal = document.getElementById('closePostModal');
+        const cancelPost = document.getElementById('cancelPost');
+        const submitPost = document.getElementById('submitPost');
+        const postTitle = document.getElementById('postTitle');
+        const postDescription = document.getElementById('postDescription');
+        const projectImage = document.getElementById('projectImage');
+        const imagePreview = document.getElementById('imagePreview');
+        const imagePreviewImg = document.getElementById('imagePreviewImg');
+        const postExternalLink = document.getElementById('postExternalLink');
+        const myProjectCount = document.getElementById('myProjectCount');
+        const lastPostDate = document.getElementById('lastPostDate');
+        const publishedCountBadge = document.getElementById('publishedCountBadge');
+        const myProjectsList = document.getElementById('myProjectsList');
+
+        let currentProfile = null;
+        let compressedImageBlob = null;
+        let compressedPhotoBlob = null;
+        let originalPhotoFileName = null;
+        let originalImageFileName = null;
+
+        function setStatus(message, success = true) {
+            profileStatus.textContent = message;
+            profileStatus.className = success
+                ? 'rounded-3xl px-4 py-3 text-sm bg-green-50 border border-green-200 text-green-700'
+                : 'rounded-3xl px-4 py-3 text-sm bg-red-50 border border-red-200 text-red-700';
+            profileStatus.classList.remove('hidden');
+            setTimeout(() => profileStatus.classList.add('hidden'), 5000);
+        }
+
+        function sanitizeFileName(value) {
+            return value.replace(/[^a-zA-Z0-9._-]/g, '_');
+        }
+
+        async function fetchCurrentProfile() {
+            const { data, error } = await supabase
+                .from('profiles')
+                .select('id, full_name, bio, portfolio, role, photo_url')
+                .eq('full_name', userName)
+                .maybeSingle();
+            if (error) {
+                throw error;
+            }
+            if (!data) {
+                throw new Error('Profil introuvable.');
+            }
+            return data;
+        }
+
+        async function loadProfile() {
+            currentProfile = await fetchCurrentProfile();
+            userNameEl.textContent = currentProfile.full_name;
+            userNameTag.textContent = currentProfile.full_name;
+            profileBio.value = currentProfile.bio || '';
+            profileLinkInput.value = currentProfile.portfolio || '';
+            viewPortfolio.href = currentProfile.portfolio || '#';
+            if (currentProfile.photo_url) {
+                photoPreviewImg.src = currentProfile.photo_url;
+                photoPreviewLargeImg.src = currentProfile.photo_url;
+                photoPreview.classList.remove('hidden');
+            }
+            if (currentProfile.role === 'admin') {
+                adminLink.classList.remove('hidden');
+            }
+        }
+
+        async function saveProfile() {
+            try {
+                const bio = profileBio.value.trim();
+                const portfolio = profileLinkInput.value.trim();
+                const updates = { bio, portfolio };
+
+                if (compressedPhotoBlob) {
+                    const photoUrl = await uploadProfilePhoto(compressedPhotoBlob);
+                    updates.photo_url = photoUrl;
+                }
+
+                const { error } = await supabase
+                    .from('profiles')
+                    .update(updates)
+                    .eq('full_name', userName);
+                if (error) {
+                    throw error;
+                }
+                currentProfile.bio = bio;
+                currentProfile.portfolio = portfolio;
+                if (compressedPhotoBlob) {
+                    currentProfile.photo_url = updates.photo_url;
+                    compressedPhotoBlob = null;
+                    originalPhotoFileName = null;
+                }
+                viewPortfolio.href = portfolio || '#';
+                setStatus('Profil enregistré.');
+            } catch (error) {
+                console.error(error);
+                setStatus('Impossible de sauvegarder le profil.', false);
+            }
+        }
+
+        async function compressImage(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    const image = new Image();
+                    image.onload = () => {
+                        const maxWidth = 800;
+                        const scale = Math.min(1, maxWidth / image.width);
+                        const canvas = document.createElement('canvas');
+                        canvas.width = image.width * scale;
+                        canvas.height = image.height * scale;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+                        canvas.toBlob((blob) => {
+                            if (!blob) {
+                                reject(new Error('Compression impossible'));
+                                return;
+                            }
+                            resolve({ blob, dataUrl: canvas.toDataURL('image/jpeg', 0.75) });
+                        }, 'image/jpeg', 0.75);
+                    };
+                    image.onerror = reject;
+                    image.src = reader.result;
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function uploadProfilePhoto(file) {
+            const photPath = `${currentProfile.id}/profile/${Date.now()}-${sanitizeFileName(originalPhotoFileName || 'photo.jpg')}`;
+            const { error } = await supabase.storage.from('profile-photos').upload(photPath, file, { cacheControl: '3600', upsert: false });
+            if (error) {
+                throw error;
+            }
+            const { data: publicData, error: publicError } = await supabase.storage.from('profile-photos').getPublicUrl(photPath);
+            if (publicError || !publicData?.publicUrl) {
+                throw publicError || new Error('Impossible de récupérer l'URL publique.');
+            }
+            return publicData.publicUrl;
+        }
+
+        profilePhoto.addEventListener('change', async () => {
+            const file = profilePhoto.files[0];
+            if (!file) {
+                compressedPhotoBlob = null;
+                originalPhotoFileName = null;
+                photoPreviewImg.src = '';
+                photoPreviewLargeImg.src = '';
+                photoPreview.classList.add('hidden');
+                photoPreviewLarge.classList.add('hidden');
+                return;
+            }
+            try {
+                originalPhotoFileName = file.name;
+                const { blob, dataUrl } = await compressImage(file);
+                compressedPhotoBlob = blob;
+                photoPreviewImg.src = dataUrl;
+                photoPreviewLargeImg.src = dataUrl;
+                photoPreview.classList.remove('hidden');
+                photoPreviewLarge.classList.remove('hidden');
+            } catch (error) {
+                console.error(error);
+                setStatus('Impossible de traiter la photo.', false);
+            }
+        });
+
+        projectImage.addEventListener('change', async () => {
+            const file = projectImage.files[0];
+            if (!file) {
+                compressedImageBlob = null;
+                originalImageFileName = null;
+                imagePreviewImg.src = '';
+                imagePreview.classList.add('hidden');
+                return;
+            }
+            try {
+                originalImageFileName = file.name;
+                const { blob, dataUrl } = await compressImage(file);
+                compressedImageBlob = blob;
+                imagePreviewImg.src = dataUrl;
+                imagePreview.classList.remove('hidden');
+            } catch (error) {
+                console.error(error);
+                setStatus('Impossible de traiter l’image.', false);
+            }
+        });
+
+        async function uploadProjectImage(file) {
+            const imagePath = `${currentProfile.id}/posts/${Date.now()}-${sanitizeFileName(originalImageFileName || 'image.jpg')}`;
+            const { error } = await supabase.storage.from('project-images').upload(imagePath, file, { cacheControl: '3600', upsert: false });
+            if (error) {
+                throw error;
+            }
+            const { data: publicData, error: publicError } = await supabase.storage.from('project-images').getPublicUrl(imagePath);
+            if (publicError || !publicData?.publicUrl) {
+                throw publicError || new Error('Impossible de récupérer l’URL publique.');
+            }
+            return { imageUrl: publicData.publicUrl, imagePath };
+        }
+
+        async function createPost() {
+            const title = postTitle.value.trim();
+            const description = postDescription.value.trim();
+            const projectLink = postExternalLink.value.trim();
+            const file = projectImage.files[0];
+            if (!title || !description || !file) {
+                setStatus('Remplissez tous les champs et importez une image.', false);
+                return;
+            }
+            if (!compressedImageBlob) {
+                setStatus('L’image doit être traitée avant publication.', false);
+                return;
+            }
+            submitPost.disabled = true;
+            try {
+                const { imageUrl, imagePath } = await uploadProjectImage(compressedImageBlob);
+                const { error } = await supabase.from('posts').insert([{ user_id: currentProfile.id, author_name: currentProfile.full_name, title, description, image_url: imageUrl, image_path: imagePath, project_link: projectLink, likes_count: 0 }]);
+                if (error) {
+                    throw error;
+                }
+                postTitle.value = '';
+                postDescription.value = '';
+                postExternalLink.value = '';
+                projectImage.value = '';
+                compressedImageBlob = null;
+                originalImageFileName = null;
+                imagePreviewImg.src = '';
+                imagePreview.classList.add('hidden');
+                postModal.classList.add('hidden');
+                setStatus('Création publiée.');
+            } catch (error) {
+                console.error(error);
+                setStatus('Impossible de publier la réalisation.', false);
+            } finally {
+                submitPost.disabled = false;
+            }
+        }
+
+        openPostModal.addEventListener('click', () => postModal.classList.remove('hidden'));
+        closePostModal.addEventListener('click', () => postModal.classList.add('hidden'));
+        cancelPost.addEventListener('click', () => postModal.classList.add('hidden'));
+        submitPost.addEventListener('click', createPost);
+        saveProfileBtn.addEventListener('click', saveProfile);
+
+        logoutBtn.addEventListener('click', () => {
+            sessionStorage.clear();
+            window.location.href = 'index.html';
+        });
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            try {
+                userNameEl.textContent = userName;
+                userNameTag.textContent = userName;
+                if (userRole === 'admin') {
+                    adminLink.classList.remove('hidden');
+                }
+                await loadProfile();
+            } catch (error) {
+                console.error(error);
+                sessionStorage.clear();
+                window.location.href = 'index.html';
+            }
+        });
+    </script>
+</body>
+</html>

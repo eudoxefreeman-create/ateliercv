@@ -1,0 +1,28 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Redirection Galerie</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-config.js"></script>
+</head>
+<body>
+    <script>
+        async function redirect() {
+            try {
+                const { data, error } = await supabase.auth.getSession();
+                if (error || !data?.session?.user) {
+                    window.location.href = 'index.html';
+                    return;
+                }
+                window.location.href = 'galerie.html';
+            } catch (error) {
+                console.error(error);
+                window.location.href = 'index.html';
+            }
+        }
+        redirect();
+    </script>
+</body>
+</html>

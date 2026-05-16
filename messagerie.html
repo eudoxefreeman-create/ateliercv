@@ -1,0 +1,186 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Messagerie - AtelierCV</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background-color: #F6F1EB;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .card-shadow {
+            box-shadow: 0 25px 60px rgba(31, 41, 55, 0.08);
+        }
+    </style>
+</head>
+<body class="min-h-screen text-slate-900">
+    <header class="sticky top-0 z-50 border-b border-slate-200 bg-white/80 backdrop-blur-md shadow-sm">
+        <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
+            <div class="flex items-center gap-4">
+                <span class="text-xl font-semibold text-slate-900 tracking-[0.24em]">AtelierCV</span>
+            </div>
+            <nav class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-700">
+                <a href="galerie.html" class="hover:text-slate-900">Galerie</a>
+                <a href="messagerie.html" class="text-slate-900">Messagerie</a>
+                <a href="profil.html" class="hover:text-slate-900">Mon Profil</a>
+            </nav>
+            <button id="logoutBtn" class="rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-900 shadow-sm transition hover:bg-slate-50">Déconnexion</button>
+        </div>
+    </header>
+
+    <main class="mx-auto flex w-full max-w-5xl flex-col px-4 py-6">
+        <section class="mb-6 rounded-3xl bg-white p-6 shadow-sm card-shadow">
+            <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                <div>
+                    <p class="text-xs uppercase tracking-[0.24em] text-slate-400">Messagerie</p>
+                    <h1 class="mt-2 text-3xl font-semibold text-slate-900">Conversation de la promotion</h1>
+                    <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-600">Envoie des idées, réponds aux projets et reste connecté avec la classe en temps réel.</p>
+                </div>
+                <div class="rounded-3xl bg-slate-50 px-5 py-4 text-sm text-slate-700 shadow-sm">
+                    <span class="font-semibold">Règle</span>
+                    <p class="mt-1 text-slate-500">Respect et professionnalisme.</p>
+                </div>
+            </div>
+        </section>
+
+        <div id="pageStatus" class="mb-6 hidden rounded-3xl border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-700"></div>
+
+        <section class="flex h-[calc(100vh-160px)] flex-col overflow-hidden rounded-3xl bg-white shadow-sm card-shadow">
+            <div class="border-b border-slate-200 px-6 py-5">
+                <div class="flex items-center justify-between gap-4">
+                    <div>
+                        <p class="text-sm text-slate-500">Conversation publique</p>
+                        <p id="welcomeText" class="mt-1 text-base font-medium text-slate-900"></p>
+                    </div>
+                    <div class="text-sm text-slate-500">Toujours en direct</div>
+                </div>
+            </div>
+
+            <div id="messagesSection" class="flex-1 overflow-y-auto px-6 py-6 space-y-4 bg-gradient-to-b from-slate-50 via-white to-slate-50"></div>
+
+            <form id="messageForm" class="border-t border-slate-200 px-6 py-5 bg-white">
+                <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+                    <input id="messageInput" type="text" placeholder="Ecris ton message..." class="flex-1 rounded-3xl border border-slate-200 bg-slate-50 px-4 py-3 text-slate-900 outline-none transition focus:border-slate-400 focus:ring-2 focus:ring-slate-100" />
+                    <button type="submit" id="submitMessage" class="inline-flex items-center justify-center rounded-3xl bg-slate-900 px-6 py-3 text-sm font-semibold text-white transition hover:bg-slate-800">Envoyer</button>
+                </div>
+            </form>
+        </section>
+    </main>
+
+    <footer class="mx-auto w-full max-w-5xl px-4 pb-10 pt-6 text-center text-sm text-slate-500">AtelierCV — collaboration & feedback créatif</footer>
+
+    <script>
+        if (!sessionStorage.getItem('user_name')) {
+            window.location.href = 'index.html';
+        }
+
+        const userName = sessionStorage.getItem('user_name');
+
+        const SUPABASE_URL = 'https://apksnqurndxqebndqwlk.supabase.co';
+        const SUPABASE_ANON_KEY = 'sb_publishable_UtZOaY6rRyAzq4NseY5XkA_mEcR7WF3';
+        const supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        const logoutBtn = document.getElementById('logoutBtn');
+        const messagesSection = document.getElementById('messagesSection');
+        const pageStatus = document.getElementById('pageStatus');
+        const messageForm = document.getElementById('messageForm');
+        const messageInput = document.getElementById('messageInput');
+        const welcomeText = document.getElementById('welcomeText');
+
+        let currentProfile = null;
+
+        function showStatus(message, isError = false) {
+            pageStatus.textContent = message;
+            pageStatus.className = isError
+                ? 'mb-6 rounded-3xl border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-700'
+                : 'mb-6 rounded-3xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-sm text-emerald-700';
+            pageStatus.classList.remove('hidden');
+            setTimeout(() => pageStatus.classList.add('hidden'), 6000);
+        }
+
+        function createMessageBubble(message) {
+            const bubble = document.createElement('div');
+            const isCurrentUser = message.author_name === currentProfile.full_name;
+            bubble.className = `${isCurrentUser ? 'ml-auto bg-slate-900 text-white' : 'mr-auto bg-slate-100 text-slate-900'} max-w-[80%] rounded-[28px] p-4 shadow-sm`;
+            bubble.innerHTML = `
+                <div class="mb-2 flex items-center gap-3 text-xs font-semibold ${isCurrentUser ? 'justify-end text-emerald-200' : 'justify-start text-slate-500'}">
+                    <span>${message.author_name}</span>
+                    <span>${new Date(message.created_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</span>
+                </div>
+                <p class="whitespace-pre-line text-sm leading-6">${message.content}</p>
+            `;
+            return bubble;
+        }
+
+        async function fetchCurrentProfile() {
+            const { data, error } = await supabase.from('profiles').select('full_name, role').eq('full_name', userName).maybeSingle();
+            if (error) {
+                throw error;
+            }
+            if (!data) {
+                throw new Error('Profil introuvable.');
+            }
+            return data;
+        }
+
+        async function loadMessages() {
+            messagesSection.innerHTML = '<div class="rounded-3xl bg-slate-50 p-8 text-center text-slate-500 shadow-sm">Chargement des messages...</div>';
+            const { data, error } = await supabase.from('messages').select('*').order('created_at', { ascending: true });
+            if (error) {
+                messagesSection.innerHTML = '<div class="rounded-3xl bg-red-50 p-8 text-center text-red-600 shadow-sm">Impossible de charger les messages.</div>';
+                console.error(error);
+                return;
+            }
+            messagesSection.innerHTML = '';
+            if (!data || data.length === 0) {
+                messagesSection.innerHTML = '<div class="rounded-3xl bg-slate-50 p-8 text-center text-slate-500 shadow-sm">Aucun message pour l’instant. Sois le premier à écrire !</div>';
+                return;
+            }
+            data.forEach(message => messagesSection.appendChild(createMessageBubble(message)));
+            messagesSection.scrollTop = messagesSection.scrollHeight;
+        }
+
+        messageForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const content = messageInput.value.trim();
+            if (!content) {
+                return;
+            }
+            messageInput.disabled = true;
+            try {
+                const { error } = await supabase.from('messages').insert([{ author_name: currentProfile.full_name, content }]);
+                if (error) {
+                    throw error;
+                }
+                messageInput.value = '';
+                await loadMessages();
+            } catch (error) {
+                console.error(error);
+                showStatus('Impossible d’envoyer le message.', true);
+            } finally {
+                messageInput.disabled = false;
+            }
+        });
+
+        logoutBtn.addEventListener('click', () => {
+            sessionStorage.clear();
+            window.location.href = 'index.html';
+        });
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            try {
+                currentProfile = await fetchCurrentProfile();
+                welcomeText.textContent = `Bonjour ${currentProfile.full_name}`;
+                await loadMessages();
+            } catch (error) {
+                console.error(error);
+                sessionStorage.clear();
+                window.location.href = 'index.html';
+            }
+        });
+    </script>
+</body>
+</html>
